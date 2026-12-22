@@ -10,35 +10,34 @@ export default function App() {
     <BrowserRouter>
       <AuthProvider>
         <BattleProvider>
-          {/* Toast notifications */}
           <Toaster
             position="top-right"
             toastOptions={{
               duration: 4000,
               style: {
-                background: "#1a2332",
-                color: "#e2e8f0",
-                border: "1px solid rgba(148, 163, 184, 0.15)",
-                borderRadius: "12px",
-                fontSize: "14px",
+                background: "#111318",
+                color: "#f4f4f5",
+                border: "1px solid #23262f",
+                borderRadius: "8px",
+                fontSize: "13px",
                 fontFamily: "Inter, sans-serif",
+                boxShadow: "0 10px 30px rgba(0, 0, 0, 0.45)",
               },
               success: {
                 iconTheme: {
-                  primary: "#06ffd0",
-                  secondary: "#0a0e1a",
+                  primary: "#10b981",
+                  secondary: "#09090b",
                 },
               },
               error: {
                 iconTheme: {
                   primary: "#ef4444",
-                  secondary: "#0a0e1a",
+                  secondary: "#09090b",
                 },
               },
             }}
           />
 
-          {/* Layout */}
           <Navbar />
           <main className="flex-1">
             <AppRoutes />

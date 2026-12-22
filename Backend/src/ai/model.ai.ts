@@ -1,24 +1,23 @@
 import { ChatGoogle } from "@langchain/google";
 import { ChatCohere } from "@langchain/cohere";
-import { ChatMistralAI } from "@langchain/mistralai";
 import { ChatOpenRouter } from "@langchain/openrouter";
 import config from "../config/config.js";
 
 export const gemini = new ChatGoogle({
-  model: "gemini-flash-latest",
+  model: "gemini-3.5-flash-lite",
   apiKey: config.GEMINI_API_KEY,
   temperature: 0.2,
 });
 
 export const openrouter = new ChatOpenRouter({
-  model: "meta-llama/llama-3-8b-instruct",
+  model: "meta-llama/llama-3.1-8b-instruct",
   apiKey: config.OPENROUTER_API_KEY,
   temperature: 0.7,
 });
 
-export const mistral = new ChatMistralAI({
-  model: "mistral-small-latest",
-  apiKey: config.MISTRAL_API_KEY,
+export const mistral = new ChatOpenRouter({
+  model: "mistralai/mistral-nemo",
+  apiKey: config.OPENROUTER_API_KEY,
   temperature: 0.7,
 });
 
@@ -29,7 +28,7 @@ export const cohere = new ChatCohere({
 });
 
 export const mixtral = new ChatOpenRouter({
-  model: "mistralai/mixtral-8x7b-instruct",
+  model: "mistralai/mistral-small-24b-instruct-2501",
   apiKey: config.OPENROUTER_API_KEY,
   temperature: 0.7,
 });

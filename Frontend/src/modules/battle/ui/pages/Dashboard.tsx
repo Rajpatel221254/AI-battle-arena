@@ -1,193 +1,328 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../auth/hooks/useAuth";
 import { useBattle } from "../../hooks/useBattle";
+import { AI_MODELS } from "../../../../shared/config";
 import Loader from "../../../../shared/components/Loader";
-import { formatDate, capitalize, getModelColor, truncate } from "../../../../shared/utils";
+import {
+  capitalize,
+  formatDate,
+  formatRelativeTime,
+  getModelColor,
+  truncate,
+} from "../../../../shared/utils";
+import {
+  HistoryIcon,
+  PlusIcon,
+  ServerIcon,
+  SwordsIcon,
+  TrophyIcon,
+} from "../../../../shared/components/Icons";
+
+type OutcomeFilter = "all" | "decisive" | "tie";
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const { history, isLoading, fetchHistory } = useBattle();
+  const { history, pagination, isLoading, fetchHistory } = useBattle();
+  const [filter, setFilter] = useState<OutcomeFilter>("all");
 
   useEffect(() => {
     fetchHistory(1, 5);
   }, [fetchHistory]);
 
   const recentBattles = history.slice(0, 5);
+  const totalBattles = pagination?.total ?? history.length;
+  const lastBattle = recentBattles[0];
+
+  const lastWinnerScore = lastBattle
+    ? lastBattle.winner === lastBattle.modelA
+      ? `${lastBattle.scoreA}/10`
+      : lastBattle.winner === lastBattle.modelB
+      ? `${lastBattle.scoreB}/10`
+      : `${lastBattle.scoreA} vs ${lastBattle.scoreB}`
+    : null;
+
+  const filteredBattles = recentBattles.filter((battle) => {
+    if (filter === "decisive") return battle.winner !== "tie";
+    if (filter === "tie") return battle.winner === "tie";
+    return true;
+  });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      {/* Hero section */}
-      <div className="relative overflow-hidden rounded-2xl glass p-8 sm:p-12 mb-8 animate-fade-in-up">
-        {/* Background decoration */}
-        <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-bl from-neon-cyan/10 to-transparent rounded-full blur-3xl" />
-        <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-neon-purple/10 to-transparent rounded-full blur-3xl" />
-
-        <div className="relative">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="text-3xl animate-float">⚔️</span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-arena-50">
-              Welcome back, <span className="gradient-text">{user?.name}</span>
-            </h1>
-          </div>
-          <p className="text-arena-400 mt-2 text-lg max-w-2xl">
-            Ready to pit AI models against each other? Start a new battle and watch them compete in real-time.
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8 animate-enter">
+      {/* Compact Header Banner */}
+      <section className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/70">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
+            Welcome back{user?.name ? `, ${user.name}` : ""}
+          </h1>
+          <p className="text-sm text-ink-muted">
+            Benchmark LLM outputs side-by-side with automated judge scoring.
           </p>
-          <div className="flex flex-wrap gap-3 mt-6">
-            <Link
-              to="/battle"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-neon-orange via-neon-pink to-neon-purple 
-                text-white font-bold text-sm hover:opacity-90 transition-all shadow-lg shadow-neon-pink/20"
-            >
-              ⚔️ Start New Battle
-            </Link>
-            <Link
-              to="/history"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl glass-light text-arena-300 
-                font-medium text-sm hover:text-arena-100 hover:bg-arena-700/50 transition-all"
-            >
-              📊 View All History
-            </Link>
+        </div>
+
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Link
+            to="/history"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-md text-sm font-medium border border-border bg-surface text-ink hover:bg-elevated hover:border-border-strong transition-colors duration-150"
+          >
+            <HistoryIcon className="w-4 h-4 text-ink-muted" />
+            <span>View History</span>
+          </Link>
+          <Link
+            to="/battle"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium bg-cta text-cta-ink hover:bg-zinc-200 transition-colors duration-150"
+          >
+            <PlusIcon className="w-4 h-4" />
+            <span>New Battle</span>
+          </Link>
+        </div>
+      </section>
+
+      {/* 3-Column Bento KPI Row */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Card 1: TOTAL BATTLES */}
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+              TOTAL BATTLES
+            </span>
+            <SwordsIcon className="w-4 h-4 text-ink-subtle" />
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-mono text-3xl font-semibold tabular-nums text-ink">
+              {totalBattles}
+            </span>
+            <span className="font-mono text-[11px] text-ink-muted bg-elevated border border-border px-2 py-0.5 rounded">
+              evaluated
+            </span>
           </div>
         </div>
-      </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8 stagger">
-        <StatCard
-          icon="⚔️"
-          label="Total Battles"
-          value={history.length > 0 ? `${history.length}+` : "0"}
-          color="from-neon-cyan/20 to-neon-blue/10"
-        />
-        <StatCard
-          icon="🏆"
-          label="Last Winner"
-          value={
-            recentBattles.length > 0
-              ? capitalize(recentBattles[0].winner)
-              : "N/A"
-          }
-          color="from-neon-orange/20 to-neon-pink/10"
-        />
-        <StatCard
-          icon="🤖"
-          label="Models Available"
-          value="4"
-          color="from-neon-purple/20 to-neon-pink/10"
-        />
-      </div>
+        {/* Card 2: LAST WINNER */}
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+              LAST WINNER
+            </span>
+            <TrophyIcon className="w-4 h-4 text-ink-subtle" />
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            {lastBattle ? (
+              <>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{
+                      backgroundColor:
+                        lastBattle.winner === "tie"
+                          ? "#f59e0b"
+                          : getModelColor(lastBattle.winner),
+                    }}
+                  />
+                  <span className="font-display text-2xl font-semibold tracking-tight text-ink truncate">
+                    {lastBattle.winner === "tie"
+                      ? "Tie"
+                      : capitalize(lastBattle.winner)}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-ink-muted tabular-nums shrink-0">
+                  {lastWinnerScore}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="font-display text-2xl font-semibold text-ink-subtle">
+                  —
+                </span>
+                <span className="font-mono text-xs text-ink-subtle">
+                  no runs yet
+                </span>
+              </>
+            )}
+          </div>
+        </div>
 
-      {/* Recent Battles */}
-      <div className="animate-fade-in-up" style={{ animationDelay: "0.2s" }}>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-xl font-bold text-arena-100">Recent Battles</h2>
-          {recentBattles.length > 0 && (
-            <Link
-              to="/history"
-              className="text-sm text-neon-cyan hover:text-neon-cyan/80 font-medium transition-colors"
-            >
-              View all →
-            </Link>
-          )}
+        {/* Card 3: ACTIVE MODELS */}
+        <div className="bg-surface border border-border rounded-lg p-5 flex flex-col justify-between gap-4">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-ink-muted">
+              ACTIVE MODELS
+            </span>
+            <ServerIcon className="w-4 h-4 text-ink-subtle" />
+          </div>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-mono text-3xl font-semibold tabular-nums text-ink">
+              {AI_MODELS.length}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-win" />
+              <span className="text-xs text-ink-muted">providers online</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Evaluations Table */}
+      <section className="bg-surface border border-border rounded-lg overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-sm font-semibold tracking-tight text-ink">
+              Recent Evaluations
+            </h2>
+            <span className="font-mono text-[11px] text-ink-muted bg-elevated px-2 py-0.5 rounded border border-border tabular-nums">
+              {filteredBattles.length}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                { key: "all", label: "All" },
+                { key: "decisive", label: "Decisive" },
+                { key: "tie", label: "Ties" },
+              ] as const
+            ).map((item) => {
+              const active = filter === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  onClick={() => setFilter(item.key)}
+                  className={`font-mono text-xs px-2.5 py-1 rounded transition-colors duration-150 cursor-pointer border ${
+                    active
+                      ? "bg-elevated text-ink border-border-strong"
+                      : "text-ink-muted hover:text-ink hover:bg-elevated/60 border-transparent"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {isLoading ? (
-          <Loader label="Loading recent battles…" />
+          <Loader label="Loading recent evaluations…" />
         ) : recentBattles.length === 0 ? (
-          <div className="glass-light rounded-xl p-12 text-center">
-            <div className="text-4xl mb-3">🎮</div>
-            <h3 className="text-lg font-semibold text-arena-200 mb-1">
-              No battles yet
+          <div className="px-6 py-14 text-center">
+            <div className="w-10 h-10 rounded-lg bg-elevated border border-border flex items-center justify-center mx-auto mb-3 text-ink-muted">
+              <SwordsIcon className="w-5 h-5" />
+            </div>
+            <h3 className="text-sm font-semibold text-ink mb-1">
+              No evaluations yet
             </h3>
-            <p className="text-arena-400 text-sm mb-4">
-              Start your first AI battle and see the results here!
+            <p className="text-xs text-ink-muted max-w-sm mx-auto mb-5">
+              Run your first head-to-head model comparison to track scores and
+              judge reasoning here.
             </p>
             <Link
               to="/battle"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-neon-cyan to-neon-purple 
-                text-arena-900 font-semibold text-sm hover:opacity-90 transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-cta text-cta-ink text-xs font-medium hover:bg-zinc-200 transition-colors duration-150"
             >
-              ⚔️ Start Battle
+              <PlusIcon className="w-3.5 h-3.5" />
+              <span>Start First Battle</span>
             </Link>
           </div>
+        ) : filteredBattles.length === 0 ? (
+          <div className="px-6 py-10 text-center text-xs text-ink-muted">
+            No {filter === "tie" ? "tie" : "decisive"} evaluations in your
+            recent runs.
+          </div>
         ) : (
-          <div className="space-y-3 stagger">
-            {recentBattles.map((battle) => (
-              <BattleCard key={battle._id} battle={battle} />
-            ))}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-border bg-elevated/40">
+                  <th className="py-2.5 px-5 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                    Prompt
+                  </th>
+                  <th className="py-2.5 px-4 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                    Matchup
+                  </th>
+                  <th className="py-2.5 px-4 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                    Score
+                  </th>
+                  <th className="py-2.5 px-4 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted">
+                    Result
+                  </th>
+                  <th className="py-2.5 px-5 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-muted text-right">
+                    Time
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border/70">
+                {filteredBattles.map((battle) => {
+                  const isTie = battle.winner === "tie";
+                  return (
+                    <tr
+                      key={battle._id}
+                      className="hover:bg-elevated/50 transition-colors duration-150"
+                    >
+                      <td className="py-3.5 px-5 max-w-xs sm:max-w-sm">
+                        <Link
+                          to="/history"
+                          className="font-mono text-xs text-ink hover:text-accent transition-colors block truncate"
+                          title={battle.problem}
+                        >
+                          {truncate(battle.problem, 72)}
+                        </Link>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex items-center gap-1.5 bg-elevated border border-border px-2 py-0.5 rounded text-xs text-ink">
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{
+                                backgroundColor: getModelColor(battle.modelA),
+                              }}
+                            />
+                            {capitalize(battle.modelA)}
+                          </span>
+                          <span className="font-mono text-[11px] text-ink-subtle">
+                            vs
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 bg-elevated border border-border px-2 py-0.5 rounded text-xs text-ink">
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{
+                                backgroundColor: getModelColor(battle.modelB),
+                              }}
+                            />
+                            {capitalize(battle.modelB)}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-ink tabular-nums">
+                        {battle.scoreA} vs {battle.scoreB}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded font-mono text-[11px] border ${
+                            isTie
+                              ? "bg-tie/10 text-amber-400 border-tie/25"
+                              : "bg-win/10 text-emerald-400 border-win/25"
+                          }`}
+                        >
+                          {isTie
+                            ? "Tie"
+                            : `${capitalize(battle.winner)} Won`}
+                        </span>
+                      </td>
+                      <td
+                        className="py-3.5 px-5 whitespace-nowrap text-right font-mono text-xs text-ink-muted tabular-nums"
+                        title={formatDate(battle.createdAt)}
+                      >
+                        {formatRelativeTime(battle.createdAt)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-      </div>
-    </div>
-  );
-}
-
-// ── Stat Card ───────────────────────────────────────────────────────
-function StatCard({
-  icon,
-  label,
-  value,
-  color,
-}: {
-  icon: string;
-  label: string;
-  value: string;
-  color: string;
-}) {
-  return (
-    <div className="glass rounded-xl p-5 hover:border-arena-600/50 transition-all duration-200">
-      <div className={`w-10 h-10 rounded-lg bg-gradient-to-br ${color} flex items-center justify-center text-lg mb-3`}>
-        {icon}
-      </div>
-      <p className="text-2xl font-bold text-arena-100">{value}</p>
-      <p className="text-sm text-arena-400 mt-0.5">{label}</p>
-    </div>
-  );
-}
-
-// ── Battle Card ─────────────────────────────────────────────────────
-function BattleCard({ battle }: { battle: { _id: string; problem: string; modelA: string; modelB: string; scoreA: number; scoreB: number; winner: string; createdAt: string } }) {
-  const isTie = battle.winner === "tie";
-  return (
-    <div className="glass-light rounded-xl p-4 hover:bg-arena-700/30 transition-all duration-200 group">
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="text-sm text-arena-200 font-medium truncate">
-            {truncate(battle.problem, 80)}
-          </p>
-          <div className="flex items-center gap-3 mt-2">
-            <span
-              className="text-xs font-bold px-2 py-0.5 rounded-md text-white/90"
-              style={{ backgroundColor: getModelColor(battle.modelA) }}
-            >
-              {capitalize(battle.modelA)} ({battle.scoreA})
-            </span>
-            <span className="text-xs text-arena-500">vs</span>
-            <span
-              className="text-xs font-bold px-2 py-0.5 rounded-md text-white/90"
-              style={{ backgroundColor: getModelColor(battle.modelB) }}
-            >
-              {capitalize(battle.modelB)} ({battle.scoreB})
-            </span>
-          </div>
-        </div>
-
-        <div className="text-right shrink-0">
-          <span
-            className={`text-xs font-bold px-2.5 py-1 rounded-full ${
-              isTie
-                ? "bg-tie/15 text-tie"
-                : "bg-win/15 text-win"
-            }`}
-          >
-            {isTie ? "Tie" : `${capitalize(battle.winner)} wins`}
-          </span>
-          <p className="text-xs text-arena-500 mt-1">
-            {formatDate(battle.createdAt)}
-          </p>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

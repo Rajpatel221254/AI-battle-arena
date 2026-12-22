@@ -1,87 +1,116 @@
+import { useState } from "react";
 import type { BattleResult } from "../../types/battle.types";
-import { capitalize, getModelColor, getWinnerText, formatDate } from "../../../../shared/utils";
+import {
+  capitalize,
+  formatDate,
+  getModelColor,
+  getWinnerText,
+} from "../../../../shared/utils";
+import {
+  CheckIcon,
+  CopyIcon,
+  ScaleIcon,
+  TrophyIcon,
+  ZapIcon,
+} from "../../../../shared/components/Icons";
 
 interface BattleResultProps {
   result: BattleResult;
   onNewBattle?: () => void;
 }
 
-export default function BattleResultView({ result, onNewBattle }: BattleResultProps) {
+export default function BattleResultView({
+  result,
+  onNewBattle,
+}: BattleResultProps) {
   const isTie = result.winner === "tie";
-  const winnerColor = isTie ? "#f59e0b" : getModelColor(result.winner);
+  const colorA = getModelColor(result.modelA);
+  const colorB = getModelColor(result.modelB);
+  const totalScore = result.scoreA + result.scoreB || 1;
+  const pctA = (result.scoreA / totalScore) * 100;
+  const pctB = (result.scoreB / totalScore) * 100;
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      {/* Winner Banner */}
+    <div className="space-y-5 animate-enter">
+      {/* Winner Banner + Proportional Score Bar */}
       <div
-        className="text-center py-6 px-4 rounded-2xl border"
-        style={{
-          background: `linear-gradient(135deg, ${winnerColor}10, ${winnerColor}05)`,
-          borderColor: `${winnerColor}30`,
-        }}
+        className={`bg-surface border border-border border-l-4 rounded-lg p-5 space-y-4 ${
+          isTie ? "border-l-tie" : "border-l-win"
+        }`}
       >
-        <div className="text-4xl mb-2">{isTie ? "🤝" : "🏆"}</div>
-        <h2 className="text-2xl font-extrabold" style={{ color: winnerColor }}>
-          {getWinnerText(result.winner)}
-        </h2>
-        <p className="text-arena-400 text-sm mt-1">
-          {result.fromCache && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-arena-700/60 text-xs text-arena-300 mr-2">
-              ⚡ Cached
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            {isTie ? (
+              <ScaleIcon className="w-5 h-5 text-tie shrink-0" />
+            ) : (
+              <TrophyIcon className="w-5 h-5 text-win shrink-0" />
+            )}
+            <h2 className="font-display text-base sm:text-lg font-semibold tracking-tight text-ink">
+              {getWinnerText(result.winner)} · {result.scoreA} vs {result.scoreB}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-xs text-ink-muted">
+            {result.fromCache && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-elevated border border-border text-ink">
+                <ZapIcon className="w-3 h-3 text-tie" />
+                Cached
+              </span>
+            )}
+            <span>{formatDate(result.createdAt)}</span>
+          </div>
+        </div>
+
+        {/* 2-Segment Proportional Score Bar */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between font-mono text-xs">
+            <span className="flex items-center gap-2 text-ink">
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: colorA }}
+              />
+              {capitalize(result.modelA)}{" "}
+              <span className="text-ink-muted tabular-nums">
+                ({result.scoreA}/10)
+              </span>
             </span>
-          )}
-          {formatDate(result.createdAt)}
-        </p>
-      </div>
+            <span className="flex items-center gap-2 text-ink">
+              <span className="text-ink-muted tabular-nums">
+                ({result.scoreB}/10)
+              </span>{" "}
+              {capitalize(result.modelB)}
+              <span
+                className="w-2 h-2 rounded-full"
+                style={{ backgroundColor: colorB }}
+              />
+            </span>
+          </div>
 
-      {/* Score Comparison */}
-      <div className="grid grid-cols-2 gap-4">
-        <ScoreCard
-          model={result.modelA}
-          score={result.scoreA}
-          isWinner={result.winner === result.modelA}
-        />
-        <ScoreCard
-          model={result.modelB}
-          score={result.scoreB}
-          isWinner={result.winner === result.modelB}
-        />
-      </div>
-
-      {/* Score Bar */}
-      <div className="glass-light rounded-xl p-4">
-        <div className="flex items-center justify-between text-xs text-arena-400 mb-2">
-          <span>{capitalize(result.modelA)}</span>
-          <span>{capitalize(result.modelB)}</span>
-        </div>
-        <div className="h-3 rounded-full bg-arena-700 overflow-hidden flex">
-          <div
-            className="h-full rounded-l-full transition-all duration-1000"
-            style={{
-              width: `${(result.scoreA / (result.scoreA + result.scoreB || 1)) * 100}%`,
-              backgroundColor: getModelColor(result.modelA),
-            }}
-          />
-          <div
-            className="h-full rounded-r-full transition-all duration-1000"
-            style={{
-              width: `${(result.scoreB / (result.scoreA + result.scoreB || 1)) * 100}%`,
-              backgroundColor: getModelColor(result.modelB),
-            }}
-          />
+          <div className="w-full h-2 rounded-full bg-elevated overflow-hidden flex gap-0.5">
+            <div
+              className="h-full rounded-l-full transition-all duration-500"
+              style={{ width: `${pctA}%`, backgroundColor: colorA }}
+            />
+            <div
+              className="h-full rounded-r-full transition-all duration-500"
+              style={{ width: `${pctB}%`, backgroundColor: colorB }}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Problem */}
-      <div className="glass-light rounded-xl p-5">
-        <h3 className="text-sm font-semibold text-arena-300 mb-2">📋 Problem</h3>
-        <p className="text-arena-200 text-sm leading-relaxed font-mono whitespace-pre-wrap">
+      {/* Prompt Specification */}
+      <div className="bg-surface border border-border rounded-lg p-4">
+        <div className="font-mono text-[11px] uppercase tracking-wider text-ink-muted mb-2">
+          Prompt Specification
+        </div>
+        <pre className="font-mono text-xs text-ink leading-relaxed whitespace-pre-wrap bg-canvas border border-border rounded-md p-3.5">
           {result.problem}
-        </p>
+        </pre>
       </div>
 
-      {/* Responses */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* 2-Column Side-by-Side Response Cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <ResponseCard
           model={result.modelA}
           response={result.responseA}
@@ -98,58 +127,18 @@ export default function BattleResultView({ result, onNewBattle }: BattleResultPr
         />
       </div>
 
-      {/* New Battle Button */}
+      {/* Footer CTA */}
       {onNewBattle && (
-        <div className="text-center pt-2">
+        <div className="flex justify-end pt-1">
           <button
+            type="button"
             onClick={onNewBattle}
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-neon-cyan to-neon-purple text-arena-900 
-              font-semibold text-sm hover:opacity-90 transition-all shadow-lg shadow-neon-cyan/20 cursor-pointer"
+            className="px-4 py-2 rounded-md bg-cta text-cta-ink font-medium text-sm hover:bg-zinc-200 transition-colors duration-150 cursor-pointer"
           >
-            ⚔️ Start New Battle
+            Run Another Evaluation
           </button>
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Score Card ───────────────────────────────────────────────────────
-function ScoreCard({
-  model,
-  score,
-  isWinner,
-}: {
-  model: string;
-  score: number;
-  isWinner: boolean;
-}) {
-  const color = getModelColor(model);
-  return (
-    <div
-      className={`rounded-xl p-5 text-center border transition-all ${
-        isWinner ? "shadow-lg" : "glass-light"
-      }`}
-      style={
-        isWinner
-          ? {
-              background: `linear-gradient(135deg, ${color}15, ${color}08)`,
-              borderColor: `${color}40`,
-              boxShadow: `0 8px 32px ${color}15`,
-            }
-          : { borderColor: "transparent" }
-      }
-    >
-      {isWinner && <div className="text-xl mb-1">👑</div>}
-      <div
-        className="text-3xl font-extrabold"
-        style={{ color: isWinner ? color : undefined }}
-      >
-        {score}<span className="text-lg text-arena-500">/10</span>
-      </div>
-      <div className="text-sm font-medium mt-1" style={{ color }}>
-        {capitalize(model)}
-      </div>
     </div>
   );
 }
@@ -168,48 +157,77 @@ function ResponseCard({
   score: number;
   isWinner: boolean;
 }) {
+  const [copied, setCopied] = useState(false);
   const color = getModelColor(model);
+
+  const handleCopy = () => {
+    if (!response || !navigator.clipboard) return;
+    navigator.clipboard.writeText(response).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  };
+
   return (
-    <div
-      className="rounded-xl border overflow-hidden"
-      style={{ borderColor: `${color}25` }}
-    >
+    <div className="bg-surface border border-border rounded-lg flex flex-col overflow-hidden">
       {/* Header */}
-      <div
-        className="flex items-center justify-between px-4 py-3"
-        style={{ background: `${color}10` }}
-      >
-        <div className="flex items-center gap-2">
-          <div
-            className="w-3 h-3 rounded-full"
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-elevated/40">
+        <div className="flex items-center gap-2.5">
+          <span
+            className="w-2 h-2 rounded-full shrink-0"
             style={{ backgroundColor: color }}
           />
-          <span className="text-sm font-bold" style={{ color }}>
+          <span className="text-sm font-medium text-ink">
             {capitalize(model)}
           </span>
-          {isWinner && <span className="text-xs">👑</span>}
+          <span
+            className={`font-mono text-xs px-2 py-0.5 rounded border tabular-nums ${
+              isWinner
+                ? "bg-win/10 text-emerald-400 border-win/25"
+                : "bg-elevated text-ink-muted border-border"
+            }`}
+          >
+            {score}/10
+          </span>
+          {isWinner && (
+            <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-400">
+              Winner
+            </span>
+          )}
         </div>
-        <span className="text-xs font-mono text-arena-400">
-          {score}/10
-        </span>
+
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-ink px-2 py-1 rounded hover:bg-elevated border border-transparent hover:border-border transition-colors duration-150 cursor-pointer"
+        >
+          {copied ? (
+            <>
+              <CheckIcon className="w-3.5 h-3.5 text-win" />
+              <span className="text-win">Copied</span>
+            </>
+          ) : (
+            <>
+              <CopyIcon className="w-3.5 h-3.5" />
+              <span>Copy</span>
+            </>
+          )}
+        </button>
       </div>
 
-      {/* Response */}
-      <div className="p-4 bg-arena-800/40">
-        <h4 className="text-xs font-semibold text-arena-400 mb-2 uppercase tracking-wide">
-          Response
-        </h4>
-        <pre className="text-arena-200 text-xs leading-relaxed whitespace-pre-wrap font-mono max-h-64 overflow-y-auto">
+      {/* Output */}
+      <div className="p-4 flex-1">
+        <pre className="bg-canvas border border-border rounded-md p-3.5 font-mono text-xs leading-relaxed text-ink whitespace-pre-wrap max-h-80 overflow-y-auto">
           {response || "No response generated."}
         </pre>
       </div>
 
-      {/* Reasoning */}
-      <div className="p-4 border-t border-arena-700/30">
-        <h4 className="text-xs font-semibold text-arena-400 mb-2 uppercase tracking-wide">
-          Judge's Reasoning
-        </h4>
-        <p className="text-arena-300 text-xs leading-relaxed">
+      {/* Judge Reasoning */}
+      <div className="px-4 py-3.5 border-t border-border bg-elevated/25">
+        <div className="font-mono text-[10px] uppercase tracking-wider text-ink-muted mb-1.5">
+          Judge Reasoning
+        </div>
+        <p className="text-xs text-ink-muted leading-relaxed">
           {reasoning || "No reasoning provided."}
         </p>
       </div>

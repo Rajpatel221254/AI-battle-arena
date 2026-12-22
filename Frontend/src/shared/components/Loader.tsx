@@ -6,29 +6,25 @@ interface LoaderProps {
 
 export default function Loader({ size = "inline", label }: LoaderProps) {
   const sizeMap = {
-    screen: "w-12 h-12 border-[3px]",
-    inline: "w-8 h-8 border-[3px]",
-    button: "w-4 h-4 border-2",
+    screen: "w-8 h-8 border-2",
+    inline: "w-6 h-6 border-2",
+    button: "w-4 h-4 border-[1.5px]",
   };
 
   const wrapper =
     size === "screen"
-      ? "fixed inset-0 z-50 flex flex-col items-center justify-center bg-arena-900/80 backdrop-blur-sm"
-      : "flex flex-col items-center justify-center py-4";
+      ? "fixed inset-0 z-50 flex flex-col items-center justify-center bg-canvas/85 backdrop-blur-sm"
+      : size === "button"
+      ? "inline-flex items-center justify-center"
+      : "flex flex-col items-center justify-center py-8";
 
   return (
-    <div className={wrapper}>
+    <div className={wrapper} role="status" aria-live="polite">
       <div
-        className={`${sizeMap[size]} rounded-full border-arena-600 border-t-neon-cyan animate-spin`}
+        className={`${sizeMap[size]} rounded-full border-border-strong border-t-current animate-spin`}
       />
       {label && (
-        <p
-          className={`mt-3 text-arena-400 font-medium ${
-            size === "button" ? "text-xs" : "text-sm"
-          }`}
-        >
-          {label}
-        </p>
+        <p className="mt-3 text-xs font-mono text-ink-muted">{label}</p>
       )}
     </div>
   );

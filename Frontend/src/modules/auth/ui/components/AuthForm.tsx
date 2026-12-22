@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import Loader from "../../../../shared/components/Loader.js";
+import Loader from "../../../../shared/components/Loader";
+import { ArenaLogoMark, EyeIcon, EyeOffIcon } from "../../../../shared/components/Icons";
 
 interface AuthField {
   name: string;
@@ -16,7 +17,7 @@ interface AuthFormProps {
   fields: AuthField[];
   submitLabel: string;
   isLoading: boolean;
-  onSubmit: (data: Record<string, string>) => void;
+  onSubmit: (data: Record<string, string>) => void | Promise<unknown>;
   footerText: string;
   footerLinkText: string;
   footerLinkTo: string;
@@ -37,6 +38,7 @@ export default function AuthForm({
     Object.fromEntries(fields.map((f) => [f.name, ""]))
   );
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [visiblePasswords, setVisiblePasswords] = useState<Record<string, boolean>>({});
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -45,7 +47,7 @@ export default function AuthForm({
       if (!value) {
         newErrors[field.name] = `${field.label} is required`;
       } else if (field.type === "email" && !/\S+@\S+\.\S+/.test(value)) {
-        newErrors[field.name] = "Please enter a valid email";
+        newErrors[field.name] = "Please enter a valid email address";
       } else if (field.type === "password" && value.length < 6) {
         newErrors[field.name] = "Password must be at least 6 characters";
       }
@@ -56,77 +58,104 @@ export default function AuthForm({
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (validate()) onSubmit(formData);
+    if (!validate()) return;
+    Promise.resolve(onSubmit(formData)).catch(() => {});
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      {/* Background glow effects */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-1/4 -left-32 w-96 h-96 bg-neon-purple/20 rounded-full animate-pulse-glow" />
-        <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-neon-cyan/15 rounded-full animate-pulse-glow" style={{ animationDelay: "2s" }} />
-      </div>
-
-      <div className="w-full max-w-md relative animate-fade-in-up">
-        {/* Card */}
-        <div className="glass rounded-2xl p-8 shadow-2xl shadow-black/30">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl bg-gradient-to-br from-neon-cyan to-neon-purple mb-4 shadow-lg shadow-neon-cyan/20">
-              <span className="text-arena-900 font-extrabold text-lg">AI</span>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-canvas dot-grid-bg">
+      <div className="w-full max-w-[400px] animate-enter">
+        <div className="bg-surface border border-border rounded-lg p-8">
+          {/* Logo Mark & Heading */}
+          <div className="mb-7">
+            <div className="w-9 h-9 rounded-md bg-elevated border border-border-strong flex items-center justify-center text-ink mb-5">
+              <ArenaLogoMark className="w-[18px] h-[18px]" />
             </div>
-            <h1 className="text-2xl font-bold text-arena-50">{title}</h1>
-            <p className="text-arena-400 mt-1 text-sm">{subtitle}</p>
+            <h1 className="font-display text-xl font-semibold tracking-tight text-ink">
+              {title}
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-muted">{subtitle}</p>
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {fields.map((field) => (
-              <div key={field.name}>
-                <label
-                  htmlFor={field.name}
-                  className="block text-sm font-medium text-arena-300 mb-1.5"
-                >
-                  {field.label}
-                </label>
-                <input
-                  id={field.name}
-                  name={field.name}
-                  type={field.type}
-                  autoComplete={field.autoComplete}
-                  placeholder={field.placeholder}
-                  value={formData[field.name]}
-                  onChange={(e) => {
-                    setFormData((prev) => ({
-                      ...prev,
-                      [field.name]: e.target.value,
-                    }));
-                    if (errors[field.name]) {
-                      setErrors((prev) => {
-                        const next = { ...prev };
-                        delete next[field.name];
-                        return next;
-                      });
-                    }
-                  }}
-                  className={`w-full px-4 py-3 rounded-xl bg-arena-800/80 border text-arena-100 placeholder:text-arena-500 
-                    focus:outline-none focus:ring-2 focus:ring-neon-cyan/40 focus:border-neon-cyan/50
-                    transition-all duration-200 text-sm
-                    ${errors[field.name] ? "border-red-500/60" : "border-arena-600/50"}`}
-                />
-                {errors[field.name] && (
-                  <p className="mt-1 text-xs text-red-400">{errors[field.name]}</p>
-                )}
-              </div>
-            ))}
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            {fields.map((field) => {
+              const isPassword = field.type === "password";
+              const isShown = !!visiblePasswords[field.name];
+              const inputType = isPassword && isShown ? "text" : field.type;
+
+              return (
+                <div key={field.name}>
+                  <label
+                    htmlFor={field.name}
+                    className="block text-xs font-medium text-ink-muted mb-1.5"
+                  >
+                    {field.label}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id={field.name}
+                      name={field.name}
+                      type={inputType}
+                      autoComplete={field.autoComplete}
+                      placeholder={field.placeholder}
+                      value={formData[field.name]}
+                      onChange={(e) => {
+                        setFormData((prev) => ({
+                          ...prev,
+                          [field.name]: e.target.value,
+                        }));
+                        if (errors[field.name]) {
+                          setErrors((prev) => {
+                            const next = { ...prev };
+                            delete next[field.name];
+                            return next;
+                          });
+                        }
+                      }}
+                      className={`w-full h-10 rounded-md bg-elevated border text-sm text-ink placeholder:text-ink-subtle
+                        focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent
+                        transition-colors duration-150 ${
+                          isPassword ? "pl-3 pr-10" : "px-3"
+                        } ${
+                        errors[field.name]
+                          ? "border-lose/60"
+                          : "border-border-strong/70 hover:border-border-strong"
+                      }`}
+                    />
+                    {isPassword && (
+                      <button
+                        type="button"
+                        aria-label={isShown ? "Hide password" : "Show password"}
+                        onClick={() =>
+                          setVisiblePasswords((prev) => ({
+                            ...prev,
+                            [field.name]: !prev[field.name],
+                          }))
+                        }
+                        className="absolute inset-y-0 right-0 px-3 flex items-center text-ink-subtle hover:text-ink transition-colors duration-150 cursor-pointer"
+                      >
+                        {isShown ? (
+                          <EyeOffIcon className="w-4 h-4" />
+                        ) : (
+                          <EyeIcon className="w-4 h-4" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  {errors[field.name] && (
+                    <p className="mt-1.5 text-xs text-lose">{errors[field.name]}</p>
+                  )}
+                </div>
+              );
+            })}
 
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-neon-cyan to-neon-purple text-arena-900 
-                font-semibold text-sm hover:opacity-90 transition-all duration-200
+              className="w-full h-10 mt-2 rounded-md bg-cta text-cta-ink text-sm font-medium
+                hover:bg-zinc-200 transition-colors duration-150
                 disabled:opacity-50 disabled:cursor-not-allowed
-                shadow-lg shadow-neon-cyan/20 hover:shadow-neon-cyan/30
                 flex items-center justify-center gap-2 cursor-pointer"
             >
               {isLoading ? (
@@ -141,15 +170,17 @@ export default function AuthForm({
           </form>
 
           {/* Footer */}
-          <p className="mt-6 text-center text-sm text-arena-400">
-            {footerText}{" "}
-            <Link
-              to={footerLinkTo}
-              className="text-neon-cyan hover:text-neon-cyan/80 font-medium transition-colors"
-            >
-              {footerLinkText}
-            </Link>
-          </p>
+          <div className="mt-6 pt-5 border-t border-border text-center">
+            <p className="text-xs text-ink-muted">
+              {footerText}{" "}
+              <Link
+                to={footerLinkTo}
+                className="text-ink font-medium hover:text-accent transition-colors duration-150 ml-0.5"
+              >
+                {footerLinkText}
+              </Link>
+            </p>
+          </div>
         </div>
       </div>
     </div>

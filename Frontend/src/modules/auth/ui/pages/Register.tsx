@@ -9,14 +9,14 @@ export default function Register() {
       name: "name",
       label: "Full Name",
       type: "text",
-      placeholder: "John Doe",
+      placeholder: "Alex Rivera",
       autoComplete: "name",
     },
     {
       name: "email",
       label: "Email Address",
       type: "email",
-      placeholder: "you@example.com",
+      placeholder: "name@company.com",
       autoComplete: "email",
     },
     {
@@ -30,8 +30,8 @@ export default function Register() {
 
   return (
     <AuthForm
-      title="Create Account"
-      subtitle="Join the AI Battle Arena and start competing"
+      title="Create your Arena account"
+      subtitle="Benchmark LLM outputs side-by-side in minutes."
       fields={fields}
       submitLabel="Create Account"
       isLoading={isLoading}

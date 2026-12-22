@@ -54,20 +54,9 @@ const solutionNode: GraphNode<typeof state> = async (state) => {
 };
 
 const judgeNode: GraphNode<typeof state> = async (state) => {
-  const judge_model = gemini;
   const { solution_1, solution_2, problem } = state;
 
-  const judge = createAgent({
-    model: judge_model,
-    responseFormat: providerStrategy(
-      z.object({
-        solution_1_score: z.number().min(0).max(10),
-        solution_2_score: z.number().min(0).max(10),
-        solution_1_reasoning: z.string(),
-        solution_2_reasoning: z.string(),
-      }),
-    ),
-    systemPrompt: `You are an expert AI judge responsible for evaluating two solutions to the same problem.
+  const systemPrompt = `You are an expert AI judge responsible for evaluating two solutions to the same problem.
 
 Your goal is to determine which solution is better using strict, objective reasoning.
 
@@ -92,39 +81,78 @@ Rules you MUST follow:
 Output requirements:
 
 * Clearly compare both solutions.
-* Assign a score to each solution.
-* Provide a concise reasoning of both solution.
+* Assign a score to each solution (0 to 10).
+* Provide a concise reasoning of both solutions.
 
 Think carefully before deciding. Your evaluation must be consistent, logical, and defensible.
-`,
+`;
+
+  const userPrompt = `
+problem: ${problem}
+solution 1: ${solution_1}
+solution 2: ${solution_2}
+Evaluate the two solutions and provide scores and reasoning.
+`;
+
+  const judgeSchema = z.object({
+    solution_1_score: z.number().min(0).max(10),
+    solution_2_score: z.number().min(0).max(10),
+    solution_1_reasoning: z.string(),
+    solution_2_reasoning: z.string(),
   });
 
-  const judge_response = await judge.invoke({
-    messages: [
-      new HumanMessage(`
-            problem: ${problem}
-            solution 1: ${solution_1}
-            solution 2: ${solution_2}
-            Evaluate the two solutions and provide scores and reasoning.
-            `),
-    ],
-  });
+  try {
+    const judge = createAgent({
+      model: gemini,
+      responseFormat: providerStrategy(judgeSchema),
+      systemPrompt,
+    });
 
-  const {
-    solution_1_score,
-    solution_2_score,
-    solution_1_reasoning,
-    solution_2_reasoning,
-  } = judge_response.structuredResponse;
+    const judge_response = await judge.invoke({
+      messages: [new HumanMessage(userPrompt)],
+    });
 
-  return {
-    judge: {
+    const {
       solution_1_score,
       solution_2_score,
       solution_1_reasoning,
       solution_2_reasoning,
-    },
-  };
+    } = judge_response.structuredResponse;
+
+    return {
+      judge: {
+        solution_1_score,
+        solution_2_score,
+        solution_1_reasoning,
+        solution_2_reasoning,
+      },
+    };
+  } catch (err: any) {
+    console.warn(
+      "⚠️ Gemini judge failed, falling back to OpenRouter judge:",
+      err?.message || err,
+    );
+
+    const fallbackResponse = await mixtral.invoke([
+      {
+        role: "system",
+        content: `${systemPrompt}\nRespond ONLY with valid JSON matching this exact shape (no markdown fences):\n{"solution_1_score": number, "solution_2_score": number, "solution_1_reasoning": string, "solution_2_reasoning": string}`,
+      },
+      { role: "user", content: userPrompt },
+    ]);
+
+    const raw = fallbackResponse.text
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "")
+      .trim();
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) {
+      throw new Error("Fallback judge did not return valid JSON");
+    }
+
+    const parsed = judgeSchema.parse(JSON.parse(jsonMatch[0]));
+    return { judge: parsed };
+  }
 };
 
 const graph = new StateGraph(state)

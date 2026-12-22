@@ -9,22 +9,22 @@ export default function Login() {
       name: "email",
       label: "Email Address",
       type: "email",
-      placeholder: "you@example.com",
+      placeholder: "name@company.com",
       autoComplete: "email",
     },
     {
       name: "password",
       label: "Password",
       type: "password",
-      placeholder: "••••••••",
+      placeholder: "••••••••••••",
       autoComplete: "current-password",
     },
   ];
 
   return (
     <AuthForm
-      title="Welcome Back"
-      subtitle="Sign in to your AI Battle Arena account"
+      title="Sign in to AI Battle Arena"
+      subtitle="Enter your credentials to access the workstation."
       fields={fields}
       submitLabel="Sign In"
       isLoading={isLoading}
