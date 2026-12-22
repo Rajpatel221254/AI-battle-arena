@@ -1,18 +1,35 @@
 import express from "express";
 import cors from "cors";
+import config from "./config/config.js";
 import authRouter from "./routes/auth.routes.js";
 import battleRouter from "./routes/battle.routes.js";
-
 
 const app = express();
 
 // ── Global Middleware ───────────────────────────────────────────────
-app.use(cors(
-  {
-    origin: "http://localhost:5173",
+const defaultOrigins = [
+  "http://localhost:5173",
+  "https://ai-battle-arena-mbrc.vercel.app",
+];
+
+const envOrigins = config.CORS_ORIGIN.split(",")
+  .map((o) => o.trim().replace(/\/+$/, ""))
+  .filter(Boolean);
+
+const allowedOrigins = new Set([...defaultOrigins, ...envOrigins]);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+        callback(null, true);
+      } else {
+        callback(new Error(`CORS blocked for origin: ${origin}`));
+      }
+    },
     credentials: true,
-  }
-));
+  })
+);
 app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
